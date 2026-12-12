@@ -170,6 +170,7 @@ extension CleanCategory {
         case "userLogs": .orange
         case "xcode": .cyan
         case "devCaches": .green
+        case "webAppCaches": .teal
         case "temp": .yellow
         case "systemCaches": .purple
         default: .indigo

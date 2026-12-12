@@ -210,7 +210,7 @@ private struct ItemRow: View {
                 .resizable()
                 .frame(width: 16, height: 16)
                 .accessibilityHidden(true)
-            Text(item.name)
+            Text(item.displayName)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)

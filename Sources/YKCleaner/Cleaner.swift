@@ -48,6 +48,7 @@ enum Cleaner {
             && category.roots.contains { $0.standardizedFileURL.path == root }
             && item.url.lastPathComponent != "."
             && item.url.lastPathComponent != ".."
+            && (category.onlyNamed?.contains(item.url.lastPathComponent) ?? true)
     }
 
     private enum AdminResult { case ran, cancelled }

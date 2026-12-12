@@ -15,12 +15,16 @@ struct CleanCategory: Identifiable, Hashable, Sendable {
     let defaultSelected: Bool
     /// Only items not modified for at least this many days are offered.
     let minAgeDays: Int
+    /// When set, only children of the roots with one of these names are offered.
+    let onlyNamed: Set<String>?
 
     init(id: String, name: String, detail: String, symbol: String, roots: [URL],
-         requiresAdmin: Bool = false, defaultSelected: Bool = true, minAgeDays: Int = 0) {
+         requiresAdmin: Bool = false, defaultSelected: Bool = true, minAgeDays: Int = 0,
+         onlyNamed: Set<String>? = nil) {
         self.id = id; self.name = name; self.detail = detail; self.symbol = symbol
         self.roots = roots; self.requiresAdmin = requiresAdmin
         self.defaultSelected = defaultSelected; self.minAgeDays = minAgeDays
+        self.onlyNamed = onlyNamed
     }
 }
 
@@ -28,6 +32,19 @@ extension CleanCategory {
     static var all: [CleanCategory] {
         let home = FileManager.default.homeDirectoryForCurrentUser
         func h(_ p: String) -> URL { home.appendingPathComponent(p, isDirectory: true) }
+
+        // Chromium/Electron apps (Notion, Slack, VS Code, Discord …) keep their caches in
+        // ~/Library/Application Support/<App>[/Partitions/<name>] instead of ~/Library/Caches.
+        let fm = FileManager.default
+        func subdirs(_ url: URL) -> [URL] {
+            (try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+        }
+        var webRoots: [URL] = []
+        for app in subdirs(h("Library/Application Support")) {
+            for dir in [app] + subdirs(app.appendingPathComponent("Partitions")) {
+                webRoots += [dir, dir.appendingPathComponent("Service Worker")]
+            }
+        }
 
         return [
             CleanCategory(
@@ -51,10 +68,18 @@ extension CleanCategory {
                         h("Library/Developer/Xcode/iOS DeviceSupport")]),
             CleanCategory(
                 id: "devCaches", name: "Developer Caches",
-                detail: "Package manager caches (npm, Gradle, CocoaPods, ~/.cache). Safe, but re-downloads may take time.",
+                detail: "Package manager caches (npm, Yarn, Gradle, CocoaPods, ~/.cache). Safe, but re-downloads may take time.",
                 symbol: "shippingbox",
-                roots: [h(".npm/_cacache"), h(".gradle/caches"), h(".cocoapods/repos"), h(".cache")],
+                roots: [h(".npm/_cacache"), h(".yarn/berry/cache"), h(".gradle/caches"), h(".cocoapods/repos"), h(".cache")],
                 defaultSelected: false),
+            CleanCategory(
+                id: "webAppCaches", name: "Web App Caches",
+                detail: "Caches of apps built on Chromium (Notion, Slack, VS Code, Discord …) in ~/Library/Application Support. Rebuilt automatically; quit those apps first.",
+                symbol: "macwindow.on.rectangle",
+                roots: webRoots,
+                defaultSelected: false,
+                onlyNamed: ["Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache",
+                            "CacheStorage", "ScriptCache", "CachedData", "CachedExtensionVSIXs"]),
             CleanCategory(
                 id: "temp", name: "Temporary Files",
                 detail: "Your temporary folder. Only items untouched for 3+ days are shown.",
@@ -83,6 +108,12 @@ struct ScanItem: Identifiable, Hashable, Sendable {
     let size: Int64
     let isDirectory: Bool
     var name: String { url.lastPathComponent }
+    /// "Notion › Cache" for items inside an app's Application Support folder.
+    var displayName: String {
+        let parts = url.pathComponents
+        guard let i = parts.firstIndex(of: "Application Support"), i + 2 < parts.count else { return name }
+        return "\(parts[i + 1]) › \(name)"
+    }
 }
 
 struct CategoryResult: Sendable {

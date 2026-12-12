@@ -85,7 +85,7 @@ final class AppsModel {
     /// The app bundle itself first, then its leftover data.
     func files(for app: InstalledApp) -> [AppFile] {
         guard let d = details[app.url] else { return [] }
-        let bundle = AppFile(url: app.url, kind: "Application", size: d.appSize, isDirectory: true, matchedByName: false)
+        let bundle = AppFile(url: app.trashURL, kind: app.folder == nil ? "Application" : "Application Folder", size: d.appSize, isDirectory: true, matchedByName: false)
         return [bundle] + d.files
     }
 
@@ -93,7 +93,7 @@ final class AppsModel {
         files(for: app).filter { !unchecked.contains($0.url) }
     }
 
-    func includesBundle(_ app: InstalledApp) -> Bool { !unchecked.contains(app.url) }
+    func includesBundle(_ app: InstalledApp) -> Bool { !unchecked.contains(app.trashURL) }
 
     func isRunning(_ app: InstalledApp) -> Bool {
         app.bundleID.map(runningBundleIDs.contains) ?? false
@@ -175,7 +175,7 @@ final class AppsModel {
             moved: moved.count,
             freed: files.filter { moved.contains($0.url) }.reduce(0) { $0 + $1.size },
             failed: result.failed.count,
-            removedApp: moved.contains(app.url))
+            removedApp: moved.contains(app.trashURL))
 
         if report.removedApp {
             apps.removeAll { $0.url == app.url }

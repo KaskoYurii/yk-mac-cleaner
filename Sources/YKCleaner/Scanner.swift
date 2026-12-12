@@ -26,6 +26,7 @@ enum Scanner {
             }
 
             for child in children where isDeletable(child) {
+                if let names = category.onlyNamed, !names.contains(child.lastPathComponent) { continue }
                 if category.minAgeDays > 0 {
                     let modified = (try? child.resourceValues(forKeys: [.contentModificationDateKey]))?
                         .contentModificationDate ?? .distantPast

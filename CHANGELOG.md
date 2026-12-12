@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 — 2026-12-12
+
+### New
+- Cleaner: **Web App Caches** — caches of Chromium/Electron apps (Notion, Slack, VS Code,
+  Discord …) kept in ~/Library/Application Support. Only folders with known cache names
+  (Cache, Code Cache, GPUCache, CacheStorage …) are offered; logins and app data stay.
+- Developer Caches now include the Yarn cache (~/.yarn/berry/cache).
+- Apps: an app installed in its own folder (e.g. World of Warcraft, Adobe apps) is uninstalled
+  with that whole folder, not only the .app inside it.
+
+### Fixed
+- Apps nested two folders deep in /Applications (e.g. World of Warcraft) are now listed.
+
 ## 1.1.1 — 2026-11-05
 
 ### Fixed

@@ -437,7 +437,7 @@ private struct AppFileRow: View {
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .accessibilityLabel("Include \(file.url.lastPathComponent)")
-            Image(nsImage: file.url == app.url
+            Image(nsImage: file.url == app.trashURL
                   ? AppIconCache.icon(for: app.url)
                   : FileIcon.icon(url: file.url, isDirectory: file.isDirectory))
                 .resizable()

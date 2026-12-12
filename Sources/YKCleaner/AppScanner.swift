@@ -8,6 +8,11 @@ struct InstalledApp: Identifiable, Hashable, Sendable {
     let bundleID: String?
     let version: String?
     let lastUsed: Date?
+    /// The app's own install folder (e.g. /Applications/World of Warcraft) when the
+    /// app sits inside one that holds no other app. Trashed instead of the bundle.
+    var folder: URL? = nil
+    /// What "uninstall" moves to the Trash: the install folder, or the bundle.
+    var trashURL: URL { folder ?? url }
 }
 
 /// A file or folder that belongs to an app (the bundle itself or leftover data).
@@ -44,7 +49,9 @@ enum AppScanner {
         var result: [InstalledApp] = []
         var seen = Set<String>()
 
-        func consider(_ url: URL) {
+        var tops: [URL: URL] = [:] // nested app -> top-level folder in an app folder
+
+        func consider(_ url: URL, top: URL?) {
             guard url.pathExtension == "app" else { return }
             let resolved = url.resolvingSymlinksInPath().path
             guard !resolved.hasPrefix("/System/"), seen.insert(resolved).inserted else { return }
@@ -57,21 +64,33 @@ enum AppScanner {
                 bundleID: id,
                 version: bundle?.infoDictionary?["CFBundleShortVersionString"] as? String,
                 lastUsed: lastUsedDate(url)))
+            tops[url] = top
         }
 
-        for folder in appFolders {
+        // Apps can sit in plain folders up to two levels down,
+        // e.g. /Applications/Adobe Foo/Foo.app or /Applications/World of Warcraft/_retail_/World of Warcraft.app
+        func walk(_ folder: URL, depth: Int, top: URL?) {
             guard let children = try? fm.contentsOfDirectory(
-                at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { continue }
+                at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return }
             for child in children {
                 if child.pathExtension == "app" {
-                    consider(child)
-                } else if child.lastPathComponent != "Utilities",
-                          (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true,
-                          let sub = try? fm.contentsOfDirectory(at: child, includingPropertiesForKeys: nil,
-                                                                options: [.skipsHiddenFiles]) {
-                    sub.forEach(consider) // e.g. /Applications/Adobe Foo/Foo.app
+                    consider(child, top: top)
+                } else if depth < 2, child.lastPathComponent != "Utilities",
+                          (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                    walk(child, depth: depth + 1, top: top ?? child)
                 }
             }
+        }
+        appFolders.forEach { walk($0, depth: 0, top: nil) }
+
+        // A folder that holds exactly one app, named like it, is that app's install folder
+        // (World of Warcraft/…/World of Warcraft.app, Adobe Lightroom CC/…/Adobe Lightroom.app),
+        // but not a vendor folder with a helper (DaVinci Resolve/Blackmagic Remote Monitor.app).
+        let appsPerTop = Dictionary(grouping: tops.values, by: { $0 }).mapValues(\.count)
+        for i in result.indices {
+            guard let top = tops[result[i].url], appsPerTop[top] == 1 else { continue }
+            let f = top.lastPathComponent.lowercased(), a = result[i].name.lowercased()
+            if f.hasPrefix(a) || a.hasPrefix(f) { result[i].folder = top }
         }
         return result.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -84,7 +103,7 @@ enum AppScanner {
     // MARK: Leftover data
 
     static func details(for app: InstalledApp, otherBundleIDs: Set<String>) -> AppDetails {
-        AppDetails(appSize: Scanner.size(of: app.url), files: leftovers(for: app, others: otherBundleIDs))
+        AppDetails(appSize: Scanner.size(of: app.trashURL), files: leftovers(for: app, others: otherBundleIDs))
     }
 
     /// ~/Library folders where apps keep data, matched by bundle identifier.
