@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1 — 2026-12-15
+
+### Fixed
+- Full Disk Access help now matches macOS 27.3, where you add YK Cleaner with **+** and click
+  **Bypass System Protections** (not **Choose Folders**), then quit and reopen the app.
+
+### Note
+- After updating, macOS may treat YK Cleaner as a new app. If Trash shows Locked, remove
+  YK Cleaner from Full Disk Access and add it again.
+
 ## 1.2.0 — 2026-12-12
 
 ### New
