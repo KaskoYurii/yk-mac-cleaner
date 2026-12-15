@@ -57,6 +57,9 @@ needs macOS 26; older systems get frosted materials) and the Xcode Command Line 
 ## Permissions
 
 - Cleaning the Trash needs **Full Disk Access** (System Settings › Privacy & Security).
+  On macOS 27.3 and later, add YK Cleaner there with **+**, click **Bypass System Protections**
+  (not **Choose Folders**), confirm, then quit and reopen the app. After updating YK Cleaner you
+  may need to remove it from the list and add it again.
 - System Caches / System Logs ask for your administrator password.
 - Apps installed by an administrator are moved to the Trash through Finder. The first time,
   macOS asks to let YK Cleaner control Finder, and then Finder may ask for your password.

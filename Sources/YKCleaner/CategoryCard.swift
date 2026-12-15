@@ -152,11 +152,16 @@ struct FullDiskAccessHelp: View {
             Text("macOS protects \(areaName). To clean it, allow YK Cleaner to access it:")
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 6) {
-                step(1, "Click Open System Settings.")
-                step(2, "Turn on YK Cleaner in Full Disk Access.")
-                step(3, "Come back here. YK Cleaner checks again on its own.")
+                step(1, "Click Open System Settings, then open Full Disk Access in Privacy & Security.")
+                // macOS 27.3 no longer lists apps by itself and defaults to per-folder access.
+                if #available(macOS 27.3, *) {
+                    step(2, "Click +, choose YK Cleaner in Applications, then click Bypass System Protections (not Choose Folders) and confirm.")
+                } else {
+                    step(2, "Turn on YK Cleaner. If it isn't listed, add it with +.")
+                }
+                step(3, "Quit and reopen YK Cleaner.")
             }
-            Text("If it still shows Locked, quit and reopen YK Cleaner. After an update you may need to turn the switch off and on again.")
+            Text("After updating YK Cleaner, macOS may treat it as a new app. If it shows Locked again, remove it from the list with − and add it back.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

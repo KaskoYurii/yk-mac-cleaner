@@ -36,7 +36,7 @@ struct CategoryInspector: View {
                 ContentUnavailableView {
                     Label("Full Disk Access Needed", systemImage: "lock.shield")
                 } description: {
-                    Text("Turn on YK Cleaner in Privacy & Security › Full Disk Access, then come back. It checks again on its own.")
+                    Text("Add YK Cleaner in Privacy & Security › Full Disk Access, then quit and reopen it.")
                 } actions: {
                     Button("Open Privacy Settings", action: model.openFullDiskAccess)
                 }
